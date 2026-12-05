@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.3.0
+
+[compare changes](https://github.com/xantiagoma/drizzle-audit/compare/v0.2.1...v0.3.0)
+
+### 🧭 Upgrade notes
+
+- `pgAuditTable`, `sqliteAuditTable` and `mysqlAuditTable` now have explicit, exported return types (`PgAuditTable`, `SqliteAuditTable`, `MysqlAuditTable`, from `drizzle-audit/pg`, `/sqlite`, `/mysql`). They resolve against the drizzle-orm you have installed instead of the version drizzle-audit was built with, so the audit tables type-check on drizzle 1.0 RCs (`withDrizzleAudit({ auditTable })`, `db.select().from(auditLog)`). This replaces the 0.2.1 known-issue note. No code changes needed.
+- Typed columns are unchanged: `tableName`, `action`, `rowId`, `changes`, `oldData`, `newData`, `userId`, `metadata`, `timestamp`. `id`, `tenantId` and `extraColumns` columns exist at runtime but are not in the type, as before.
+- On drizzle-orm 0.33.x, the MySQL table's text columns are typed `any`, because 0.33's `text()` has no overload shared with 1.0. drizzle-orm 0.34+ is fully typed, and PostgreSQL/SQLite are fully typed on 0.33 too.
+
+### 🩹 Fixes
+
+- Resolve audit-table types against the consumer's drizzle-orm (0.x and 1.0) ([#7](https://github.com/xantiagoma/drizzle-audit/pull/7))
+
+### ❤️ Contributors
+
+- Santiago Montoya A. ([@xantiagoma](https://github.com/xantiagoma))
+
 ## v0.2.1
 
 [compare changes](https://github.com/xantiagoma/drizzle-audit/compare/v0.2.0...v0.2.1)
