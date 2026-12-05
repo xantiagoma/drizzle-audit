@@ -12,13 +12,13 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -41,3 +41,30 @@ jobs:
 
       - name: Build
         run: bun run build
+
+  drizzle-versions:
+    # The suite against the peer range: 0.33.0 = floor, 0.45.4 = latest stable, rc = latest 1.0
+    # release candidate (npm dist-tag; drizzle also publishes commit builds like
+    # 1.0.0-rc.5-ab785fc that sort above the real RC, so never use a ^1.0.0-rc range here).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        drizzle-version: ["0.33.0", "0.45.4", "rc"]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - run: bun install
+      - run: bun add -d drizzle-orm@${{ matrix.drizzle-version }}
+      - name: Test (drizzle-orm ${{ matrix.drizzle-version }})
+        run: bun run test

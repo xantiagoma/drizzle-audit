@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/pglite";
+import { connect } from "./helpers/connect.ts";
 import { drizzle as drizzleSqlite } from "drizzle-orm/better-sqlite3";
 import { sql } from "drizzle-orm";
 import { toAuditEntry } from "../src/index.ts";
@@ -48,7 +49,7 @@ function expectNormalized(result: AuditEntry, before: number) {
 describe("toAuditEntry per driver", () => {
   test("PostgreSQL (PGlite): drizzle select and raw SQL rows", async () => {
     const auditLog = pgAuditTable("audit_log", { tenantId: true });
-    const db = drizzle(new PGlite());
+    const db = connect(drizzle, new PGlite());
     await db.execute(sql`
       CREATE TABLE audit_log (
         id TEXT PRIMARY KEY, table_name TEXT, action VARCHAR(50) NOT NULL, row_id TEXT,
@@ -85,7 +86,7 @@ describe("toAuditEntry per driver", () => {
       id TEXT PRIMARY KEY, table_name TEXT, action TEXT NOT NULL, row_id TEXT, changes TEXT,
       old_data TEXT, new_data TEXT, user_id TEXT, tenant_id TEXT, metadata TEXT, timestamp TEXT NOT NULL
     )`);
-    const db = drizzleSqlite(sqlite);
+    const db = connect(drizzleSqlite, sqlite);
     const before = Date.now();
     await drizzleTableStorage(auditLog, { db }).write([entry({ oldData: null, newData: null })]);
 

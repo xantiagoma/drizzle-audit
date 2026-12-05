@@ -1,6 +1,7 @@
 import { test, expect, describe } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
+import { connect } from "./helpers/connect.ts";
 import { pgTable, serial, text, varchar } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { withDrizzleAudit } from "../src/with-drizzle-audit.ts";
@@ -17,7 +18,7 @@ const users = pgTable("users", {
 
 async function createTestDb() {
   const client = new PGlite();
-  const db = drizzle(client);
+  const db = connect(drizzle, client);
   await db.execute(
     sql`CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email VARCHAR(255) NOT NULL)`,
   );

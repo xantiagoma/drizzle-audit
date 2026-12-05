@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
+import { connect } from "./helpers/connect.ts";
 import { sql } from "drizzle-orm";
 import { pgTable, serial, text } from "drizzle-orm/pg-core";
 import { withDrizzleAudit } from "../src/with-drizzle-audit.ts";
@@ -19,7 +20,7 @@ const users = pgTable("users", {
 
 let rawDb: ReturnType<typeof drizzle>;
 beforeAll(async () => {
-  rawDb = drizzle(new PGlite());
+  rawDb = connect(drizzle, new PGlite());
   await rawDb.execute(sql`CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT NOT NULL)`);
 }, 120_000);
 

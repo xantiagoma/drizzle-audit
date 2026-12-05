@@ -5,6 +5,7 @@ vi.setConfig({ testTimeout: 60_000 });
 import { PGlite } from "@electric-sql/pglite";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/pglite";
+import { connect } from "./helpers/connect.ts";
 import { drizzle as drizzleSqlite } from "drizzle-orm/better-sqlite3";
 import { eq, sql } from "drizzle-orm";
 import { pgTable, serial, text } from "drizzle-orm/pg-core";
@@ -49,7 +50,7 @@ const PG_AUDIT_COLUMNS = `
   timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW()`;
 
 async function pgDb(auditDdl?: string) {
-  const db = drizzle(new PGlite());
+  const db = connect(drizzle, new PGlite());
   await db.execute(sql`CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT NOT NULL)`);
   if (auditDdl) await db.execute(sql.raw(auditDdl));
   return db;
@@ -290,7 +291,7 @@ describe("tenantId column", () => {
       const sqlite = new Database(":memory:");
       sqlite.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)`);
       sqlite.exec(`CREATE TABLE audit_log (${columns}${withTenant ? ", tenant_id TEXT" : ""})`);
-      const raw = drizzleSqlite(sqlite);
+      const raw = connect(drizzleSqlite, sqlite);
       const auditLog = sqliteAuditTable("audit_log", { tenantId: withTenant });
       const db = withDrizzleAudit(raw, {
         storage: drizzleTableStorage(auditLog, { db: raw }),
