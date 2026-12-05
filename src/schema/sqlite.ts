@@ -1,3 +1,4 @@
+import type { $Type, HasDefault, HasRuntimeDefault, NotNull } from "drizzle-orm";
 import { sqliteTable, integer, text, index } from "drizzle-orm/sqlite-core";
 import type { IdMode } from "../id.ts";
 import { getIdGenerator } from "../id.ts";
@@ -41,13 +42,48 @@ export interface SqliteAuditTableOptions {
   tenantId?: boolean;
 }
 
+// The return type is spelled out in terms of drizzle's own builder functions (`ReturnType<typeof
+// text>`, `ReturnType<B["notNull"]>`, ...) instead of being inferred. An inferred return type gets
+// inlined into the published .d.ts with the internals of the drizzle version this package was built
+// against (0.x `TableConfig`, `ColumnBuilderInitial<...>`), which don't match drizzle 1.0. Written
+// this way, the .d.ts keeps the expressions and they resolve against the consumer's drizzle-orm.
+// Explicit type arguments pick the plain-text overload in both drizzle 0.x (`<U, T, L>`, L = length)
+// and 1.0 (`<U, T, TMode>`); `never` satisfies both third parameters. A bare
+// `ReturnType<typeof text>` would land on a generic overload with a conditional return and lose the
+// column config.
+type SqliteText = ReturnType<typeof text<string, [string, ...string[]], never>>;
+// `text(name, { mode: "json" })`: its overload generics differ between drizzle 0.x and 1.0, so the
+// JSON columns are typed as a text column with `unknown` data (what json mode yields).
+type SqliteJson = $Type<SqliteText, unknown>;
+type SqliteAuditColumns = {
+  tableName: SqliteText;
+  action: NotNull<SqliteText>;
+  rowId: SqliteText;
+  changes: SqliteJson;
+  oldData: SqliteJson;
+  newData: SqliteJson;
+  userId: SqliteText;
+  metadata: SqliteJson;
+  timestamp: HasRuntimeDefault<HasDefault<NotNull<SqliteText>>>;
+};
+
+/**
+ * The table returned by {@link sqliteAuditTable}. Typed columns: `tableName`, `action`, `rowId`,
+ * `changes`, `oldData`, `newData`, `userId`, `metadata`, `timestamp`. The `id`, `tenantId` and
+ * `extraColumns` columns exist at runtime but are not part of this type.
+ */
+export type SqliteAuditTable = ReturnType<typeof sqliteTable<string, SqliteAuditColumns>>;
+
 /**
  * Creates a Drizzle ORM table definition for storing audit log entries in SQLite.
  *
  * @param name - The SQL table name. Defaults to `"audit_log"`.
  * @param options - Optional configuration for id mode and extra columns.
  */
-export function sqliteAuditTable(name = "audit_log", options?: SqliteAuditTableOptions) {
+export function sqliteAuditTable(
+  name = "audit_log",
+  options?: SqliteAuditTableOptions,
+): SqliteAuditTable {
   const mode = options?.idMode ?? "uuidv7";
 
   let idColumn: Record<string, any>;
@@ -62,6 +98,8 @@ export function sqliteAuditTable(name = "audit_log", options?: SqliteAuditTableO
     ? { tenantId: text("tenant_id") }
     : {};
 
+  // Cast: the declared column types differ from the inferred ones only in type-level metadata
+  // (column `name` literal, varchar/json `columnType`), not in data, nullability or defaults.
   return sqliteTable(
     name,
     {
@@ -91,5 +129,5 @@ export function sqliteAuditTable(name = "audit_log", options?: SqliteAuditTableO
         : []),
       ...(options?.extraIndexes?.(table) ?? []),
     ],
-  );
+  ) as unknown as SqliteAuditTable;
 }

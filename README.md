@@ -48,16 +48,13 @@ pnpm add drizzle-audit
 Works with `drizzle-orm` 0.33 and later, including the 1.0 release candidates
 (`npm install drizzle-orm@rc`). CI runs the test suite on 0.33.0, the latest 0.x and the latest 1.0
 RC.
+The audit-table types resolve against the `drizzle-orm` you have installed, and CI also type-checks
+a project that uses the packed package with 0.45.4 and the latest RC.
 
 > **drizzle-orm 1.0:** create the db with `drizzle({ client })`. In 1.0 a bare
 > `drizzle(client)` is read as a config object, and the driver quietly opens a new connection
 > (for PGlite and SQLite, a new empty in-memory database) instead of using your client.
 > `drizzle({ client })` works from drizzle-orm 0.35 on; on 0.33/0.34 use `drizzle(client)`.
->
-> **Known issue on the 1.0 RCs:** the TypeScript types of the audit-table factories
-> (`pgAuditTable`, `sqliteAuditTable`, `mysqlAuditTable`) don't line up with drizzle 1.0's `Table`
-> types yet, so passing the table to `withDrizzleAudit({ auditTable })` or querying it can fail to
-> type-check. Runtime behavior is correct. A fix is in progress.
 
 ## Quick Start
 
@@ -221,6 +218,14 @@ const auditLog = pgAuditTable("audit_log", {
 
 `drizzleTableStorage` fills the built-in columns (and `tenant_id` when the table has it); extra columns
 keep their database/`$defaultFn` defaults, so make them nullable or give them a default.
+
+**Types.** The factories return `PgAuditTable`, `SqliteAuditTable` and `MysqlAuditTable` (exported
+from the same entry points). They are declared with drizzle's public column builders, so they follow
+the `drizzle-orm` version you have installed (0.x or 1.0) instead of the one drizzle-audit was built
+with. Typed columns: `tableName`, `action`, `rowId`, `changes`, `oldData`, `newData`, `userId`,
+`metadata` and `timestamp`. The `id`, `tenantId` and `extraColumns` columns exist at runtime but are
+not part of the type. On drizzle-orm 0.33.x, the MySQL table's text columns are typed loosely
+(`any`), because 0.33 lacks the `text()` overload these types use (0.34 and later are fully typed).
 
 ## Table Scoping
 
@@ -1018,11 +1023,12 @@ Same functionality accessible from the wrapped db instance — convenient when d
 
 ### Schema
 
-| Export                              | Description                              |
-| ----------------------------------- | ---------------------------------------- |
-| `pgAuditTable(name?, options?)`     | PostgreSQL audit table (UUID v7 default) |
-| `sqliteAuditTable(name?, options?)` | SQLite audit table                       |
-| `mysqlAuditTable(name?, options?)`  | MySQL audit table                        |
+| Export                                                          | Description                              |
+| --------------------------------------------------------------- | ---------------------------------------- |
+| `pgAuditTable(name?, options?)`                                 | PostgreSQL audit table (UUID v7 default) |
+| `sqliteAuditTable(name?, options?)`                             | SQLite audit table                       |
+| `mysqlAuditTable(name?, options?)`                              | MySQL audit table                        |
+| `PgAuditTable` / `SqliteAuditTable` / `MysqlAuditTable` (types) | Return types of the factories            |
 
 ### Transforms (`drizzle-audit/transforms`)
 

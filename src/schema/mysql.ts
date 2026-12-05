@@ -1,3 +1,4 @@
+import type { HasDefault, NotNull } from "drizzle-orm";
 import { mysqlTable, bigint, varchar, text, json, timestamp, index } from "drizzle-orm/mysql-core";
 import type { IdMode } from "../id.ts";
 import { getIdGenerator } from "../id.ts";
@@ -41,13 +42,46 @@ export interface MysqlAuditTableOptions {
   tenantId?: boolean;
 }
 
+// The return type is spelled out in terms of drizzle's own builder functions (`ReturnType<typeof
+// text>`, `ReturnType<B["notNull"]>`, ...) instead of being inferred. An inferred return type gets
+// inlined into the published .d.ts with the internals of the drizzle version this package was built
+// against (0.x `TableConfig`, `ColumnBuilderInitial<...>`), which don't match drizzle 1.0. Written
+// this way, the .d.ts keeps the expressions and they resolve against the consumer's drizzle-orm.
+// Explicit type arguments pick the same `text` overload in drizzle 0.x and 1.0 (a bare
+// `ReturnType<typeof text>` lands on a generic overload and loses the column config).
+type MysqlText = ReturnType<typeof text<string, [string, ...string[]]>>;
+type MysqlJson = ReturnType<typeof json>;
+type MysqlAuditColumns = {
+  tableName: MysqlText;
+  // varchar(50) at runtime; typed through `text` because no `varchar` overload has the same type
+  // parameters in drizzle 0.x and 1.0. Same data type (`string`).
+  action: NotNull<MysqlText>;
+  rowId: MysqlText;
+  changes: MysqlJson;
+  oldData: MysqlJson;
+  newData: MysqlJson;
+  userId: MysqlText;
+  metadata: MysqlJson;
+  timestamp: HasDefault<NotNull<ReturnType<typeof timestamp>>>;
+};
+
+/**
+ * The table returned by {@link mysqlAuditTable}. Typed columns: `tableName`, `action`, `rowId`,
+ * `changes`, `oldData`, `newData`, `userId`, `metadata`, `timestamp`. The `id`, `tenantId` and
+ * `extraColumns` columns exist at runtime but are not part of this type.
+ */
+export type MysqlAuditTable = ReturnType<typeof mysqlTable<string, MysqlAuditColumns>>;
+
 /**
  * Creates a Drizzle ORM table definition for storing audit log entries in MySQL.
  *
  * @param name - The SQL table name. Defaults to `"audit_log"`.
  * @param options - Optional configuration for id mode and extra columns.
  */
-export function mysqlAuditTable(name = "audit_log", options?: MysqlAuditTableOptions) {
+export function mysqlAuditTable(
+  name = "audit_log",
+  options?: MysqlAuditTableOptions,
+): MysqlAuditTable {
   const mode = options?.idMode ?? "uuidv7";
 
   let idColumn: Record<string, any>;
@@ -64,6 +98,8 @@ export function mysqlAuditTable(name = "audit_log", options?: MysqlAuditTableOpt
     ? { tenantId: varchar("tenant_id", { length: 255 }) }
     : {};
 
+  // Cast: the declared column types differ from the inferred ones only in type-level metadata
+  // (column `name` literal, varchar/json `columnType`), not in data, nullability or defaults.
   return mysqlTable(
     name,
     {
@@ -91,5 +127,5 @@ export function mysqlAuditTable(name = "audit_log", options?: MysqlAuditTableOpt
         : []),
       ...(options?.extraIndexes?.(table) ?? []),
     ],
-  );
+  ) as unknown as MysqlAuditTable;
 }

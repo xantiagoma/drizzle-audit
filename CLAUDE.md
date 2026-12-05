@@ -83,6 +83,7 @@ src/
   storage/              — drizzle, console, callback, multi, http adapters
   middleware/            — hono, elysia, fetch, node, trpc, orpc, graphql, worker
 test/                   — all test files (323 tests); helpers/connect.ts builds a db on any drizzle version
+  consumer-types/       — check.ts + run.sh: type-check the packed package against a given drizzle-orm
 examples/
   basic/                — Hono + PGlite + same-DB audit
   mongo/                — Elysia + PGlite + MongoDB audit
@@ -107,6 +108,12 @@ tmp/                    — gitignored scratch/reference (not committed)
 - CI `drizzle-versions` job runs the suite on drizzle-orm 0.33.0 (floor), 0.45.4 and the `rc` dist-tag.
   Tests build their db with `connect(drizzle, client)` (`test/helpers/connect.ts`): 1.0 only accepts
   `drizzle({ client })` (a bare client silently opens a new in-memory db), < 0.35 only `drizzle(client)`
+- Schema factories have EXPLICIT return types (`PgAuditTable` etc.) built from drizzle's public builders
+  (`ReturnType<typeof text<...>>`, `NotNull<>`, `HasDefault<>`, `typeof pgTable<string, Cols>`).
+  An inferred return type would inline the build-time drizzle's internals into dist/\*.d.ts and break
+  consumers on another major (1.0 RCs). Explicit type arguments pick an overload that has the same
+  type parameters in 0.34+ and 1.0. Check with `bun run build && test/consumer-types/run.sh <version>`
+  (CI job `consumer-types`: 0.45.4 and `rc`)
 - `withDrizzleAuditContext` MERGES with existing context, `newDrizzleAuditContext` REPLACES
 - First-class `tenantId` on context/entries (`resolveTenantId`: `ctx.tenantId ?? metadata.tenantId`); `AuditEntry.tenantId` is optional in the type for back-compat but always set by the library
 - Schema `tenantId: true` is opt-in (adding a column to the default schema would break unmigrated tables, since Drizzle names every table column in INSERTs); `drizzleTableStorage` always passes `tenantId` (Drizzle ignores keys the table lacks)
