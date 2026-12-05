@@ -22,5 +22,5 @@
     "noPropertyAccessFromIndexSignature": false
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "vite.config.ts"],
-  "exclude": ["tmp", "dist", "node_modules"]
+  "exclude": ["tmp", "dist", "node_modules", "test/consumer-types"]
 }

@@ -1,3 +1,4 @@
+import type { HasDefault, NotNull } from "drizzle-orm";
 import {
   pgTable,
   bigserial,
@@ -87,6 +88,32 @@ export interface PgAuditTableOptions {
   tenantId?: boolean;
 }
 
+// The return type is spelled out in terms of drizzle's own builder functions (`ReturnType<typeof
+// text>`, `ReturnType<B["notNull"]>`, ...) instead of being inferred. An inferred return type gets
+// inlined into the published .d.ts with the internals of the drizzle version this package was built
+// against (0.x `TableConfig`, `ColumnBuilderInitial<...>`), which don't match drizzle 1.0. Written
+// this way, the .d.ts keeps the expressions and they resolve against the consumer's drizzle-orm.
+type PgText = ReturnType<typeof text>;
+type PgJsonb = ReturnType<typeof jsonb>;
+type PgAuditColumns = {
+  tableName: PgText;
+  action: NotNull<ReturnType<typeof varchar>>;
+  rowId: PgText;
+  changes: PgJsonb;
+  oldData: PgJsonb;
+  newData: PgJsonb;
+  userId: PgText;
+  metadata: PgJsonb;
+  timestamp: HasDefault<NotNull<ReturnType<typeof timestamp>>>;
+};
+
+/**
+ * The table returned by {@link pgAuditTable}. Typed columns: `tableName`, `action`, `rowId`,
+ * `changes`, `oldData`, `newData`, `userId`, `metadata`, `timestamp`. The `id`, `tenantId` and
+ * `extraColumns` columns exist at runtime but are not part of this type.
+ */
+export type PgAuditTable = ReturnType<typeof pgTable<string, PgAuditColumns>>;
+
 /**
  * Creates a Drizzle ORM table definition for storing audit log entries in
  * PostgreSQL.
@@ -105,7 +132,7 @@ export interface PgAuditTableOptions {
  * });
  * ```
  */
-export function pgAuditTable(name = "audit_log", options?: PgAuditTableOptions) {
+export function pgAuditTable(name = "audit_log", options?: PgAuditTableOptions): PgAuditTable {
   const mode = options?.idMode ?? "uuidv7";
 
   let idColumn: Record<string, any>;

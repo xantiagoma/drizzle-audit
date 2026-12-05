@@ -68,3 +68,33 @@ jobs:
       - run: bun add -d drizzle-orm@${{ matrix.drizzle-version }}
       - name: Test (drizzle-orm ${{ matrix.drizzle-version }})
         run: bun run test
+
+  consumer-types:
+    # The published .d.ts as a user's project sees it: the packed package installed with npm next to
+    # each drizzle-orm version (test/consumer-types/run.sh), then the repo's own sources
+    # type-checked against that version.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        drizzle-version: ["0.45.4", "rc"]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - run: bun install
+      - run: bun run build
+      - name: Consumer type check (drizzle-orm ${{ matrix.drizzle-version }})
+        run: test/consumer-types/run.sh ${{ matrix.drizzle-version }}
+      - run: bun add -d drizzle-orm@${{ matrix.drizzle-version }}
+      - name: Repo type check (drizzle-orm ${{ matrix.drizzle-version }})
+        run: npx tsc --noEmit
