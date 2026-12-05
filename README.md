@@ -53,6 +53,11 @@ RC.
 > `drizzle(client)` is read as a config object, and the driver quietly opens a new connection
 > (for PGlite and SQLite, a new empty in-memory database) instead of using your client.
 > `drizzle({ client })` works from drizzle-orm 0.35 on; on 0.33/0.34 use `drizzle(client)`.
+>
+> **Known issue on the 1.0 RCs:** the TypeScript types of the audit-table factories
+> (`pgAuditTable`, `sqliteAuditTable`, `mysqlAuditTable`) don't line up with drizzle 1.0's `Table`
+> types yet, so passing the table to `withDrizzleAudit({ auditTable })` or querying it can fail to
+> type-check. Runtime behavior is correct. A fix is in progress.
 
 ## Quick Start
 
