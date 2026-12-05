@@ -45,6 +45,15 @@ npm install drizzle-audit
 pnpm add drizzle-audit
 ```
 
+Works with `drizzle-orm` 0.33 and later, including the 1.0 release candidates
+(`npm install drizzle-orm@rc`). CI runs the test suite on 0.33.0, the latest 0.x and the latest 1.0
+RC.
+
+> **drizzle-orm 1.0:** create the db with `drizzle({ client })`. In 1.0 a bare
+> `drizzle(client)` is read as a config object, and the driver quietly opens a new connection
+> (for PGlite and SQLite, a new empty in-memory database) instead of using your client.
+> `drizzle({ client })` works from drizzle-orm 0.35 on; on 0.33/0.34 use `drizzle(client)`.
+
 ## Quick Start
 
 ```ts
@@ -57,7 +66,7 @@ import { pgAuditTable } from "drizzle-audit/pg";
 export const auditLog = pgAuditTable();
 
 // 2. Wrap your drizzle instance
-const rawDb = drizzle(client);
+const rawDb = drizzle({ client });
 const db = withDrizzleAudit(rawDb, {
   storage: drizzleTableStorage(auditLog, { db: rawDb }),
   auditTable: auditLog, // prevents auditing the audit table itself
@@ -814,7 +823,7 @@ const db = withDrizzleAudit(rawDb, {
 ### Different database
 
 ```ts
-const auditDb = drizzle(postgres(AUDIT_DB_URL));
+const auditDb = drizzle({ client: postgres(AUDIT_DB_URL) });
 storage: drizzleTableStorage(auditLog, { db: auditDb });
 // No auditTable needed — different database, no recursion risk
 ```

@@ -1,6 +1,7 @@
 import { test, expect, describe } from "vitest";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
+import { connect } from "./helpers/connect.ts";
 import { sqliteTable, integer, text } from "drizzle-orm/sqlite-core";
 import { eq } from "drizzle-orm";
 import { withDrizzleAudit } from "../src/with-drizzle-audit.ts";
@@ -18,7 +19,7 @@ const auditLog = sqliteAuditTable();
 
 function createTestDb() {
   const sqlite = new Database(":memory:");
-  const db = drizzle(sqlite);
+  const db = connect(drizzle, sqlite);
 
   sqlite.exec(`
     CREATE TABLE users (

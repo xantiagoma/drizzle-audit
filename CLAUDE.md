@@ -37,6 +37,11 @@ npm trust github drizzle-audit --repo xantiagoma/drizzle-audit --file publish.ym
 (or npmjs.com → package Settings → Trusted Publisher). It needs npm >= 11.5.1, which the workflow
 gets from Node 24.
 
+For a 0.x minor release (new `feat:`s), pass the version explicitly, since changelogen may make it
+a patch: `bunx changelogen --release --push --no-open --no-github -r 0.3.0`. The script passes
+`--no-github` because otherwise changelogen opens a browser "new release" page, and publishing that
+page tags the pre-bump commit; `publish.yml` creates the GitHub release instead.
+
 If the publish fails after the tag is pushed, fix the cause and re-publish the same tag from the
 workflow's manual trigger (no new tag needed):
 
@@ -77,7 +82,7 @@ src/
   transforms/           — redact, mask, hash, omit
   storage/              — drizzle, console, callback, multi, http adapters
   middleware/            — hono, elysia, fetch, node, trpc, orpc, graphql, worker
-test/                   — all test files (201 tests)
+test/                   — all test files (323 tests); helpers/connect.ts builds a db on any drizzle version
 examples/
   basic/                — Hono + PGlite + same-DB audit
   mongo/                — Elysia + PGlite + MongoDB audit
@@ -96,7 +101,12 @@ tmp/                    — gitignored scratch/reference (not committed)
 - `auditTable` option auto-excludes audit table from being audited (prevents recursion)
 - No-op UPDATE detection (skips audit when nothing changed)
 - Automatic interception requires `.returning()` — MySQL needs manual `drizzleAuditAction()`
-- `drizzle-orm >= 0.33.0 < 2` as peer dependency
+- `drizzle-orm` peer range is `>=0.33.0 <2 || >=1.0.0-0 <2`: the second comparator is what admits 1.0
+  prereleases (`1.0.0-rc.x`); semver only matches a prerelease against a comparator with the same
+  major.minor.patch, so `>= 0.33.0 < 2` (and `>=0.33.0-0 <2`) reject every RC
+- CI `drizzle-versions` job runs the suite on drizzle-orm 0.33.0 (floor), 0.45.4 and the `rc` dist-tag.
+  Tests build their db with `connect(drizzle, client)` (`test/helpers/connect.ts`): 1.0 only accepts
+  `drizzle({ client })` (a bare client silently opens a new in-memory db), < 0.35 only `drizzle(client)`
 - `withDrizzleAuditContext` MERGES with existing context, `newDrizzleAuditContext` REPLACES
 - First-class `tenantId` on context/entries (`resolveTenantId`: `ctx.tenantId ?? metadata.tenantId`); `AuditEntry.tenantId` is optional in the type for back-compat but always set by the library
 - Schema `tenantId: true` is opt-in (adding a column to the default schema would break unmigrated tables, since Drizzle names every table column in INSERTs); `drizzleTableStorage` always passes `tenantId` (Drizzle ignores keys the table lacks)

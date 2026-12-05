@@ -41,7 +41,7 @@ export interface DrizzleTableStorageOptions {
  * import { drizzleTableStorage } from "drizzle-audit/storage/drizzle";
  * import { auditLog } from "./schema";
  *
- * const rawDb = drizzle(pool);
+ * const rawDb = drizzle({ client: pool });
  *
  * const db = withDrizzleAudit(rawDb, {
  *   storage: drizzleTableStorage(auditLog, { db: rawDb }),
