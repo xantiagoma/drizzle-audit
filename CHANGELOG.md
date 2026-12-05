@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.2.1
+
+[compare changes](https://github.com/xantiagoma/drizzle-audit/compare/v0.2.0...v0.2.1)
+
+### 🩹 Fixes
+
+- Accept drizzle-orm 1.0 release candidates in the peer range ([#6](https://github.com/xantiagoma/drizzle-audit/pull/6))
+
+### 🏡 Chore
+
+- **release:** Changelogen --no-github --no-open ([#5](https://github.com/xantiagoma/drizzle-audit/pull/5))
+
+### ❤️ Contributors
+
+- Santiago Montoya A. ([@xantiagoma](https://github.com/xantiagoma))
+
 ## v0.2.0
 
 [compare changes](https://github.com/xantiagoma/drizzle-audit/compare/v0.1.13...v0.2.0)
