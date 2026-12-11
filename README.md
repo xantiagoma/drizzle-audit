@@ -1092,6 +1092,7 @@ Same functionality accessible from the wrapped db instance — convenient when d
 ## See Also
 
 - [drizzle-cursor](https://github.com/xantiagoma/drizzle-cursor) — Cursor-based pagination for Drizzle ORM (by the same author)
+- [@xtandard/events](https://github.com/xantiagoma/xtandard-events) — Event tracking and product analytics on your Drizzle Postgres or SQLite database (by the same author)
 
 ## License
 
